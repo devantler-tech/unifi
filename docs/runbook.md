@@ -166,7 +166,7 @@ credentials Secret:
 unifi.ui.com (mint key)
    │  write the real value IN PLACE (OpenBao UI/CLI)
    ▼
-OpenBao  secret/infrastructure/unifi/controller  { api_key }
+OpenBao  secret/infrastructure/unifi/controller  { api_key, api_url (unused placeholder) }
    │  platform `vault-config` Job seeds PLACEHOLDERS here on first run (only if absent)
    │  ExternalSecret in the `unifi` namespace renders the credentials JSON (refresh 1h)
    ▼
