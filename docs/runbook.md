@@ -67,17 +67,24 @@ Crossplane create it. Everything in this repo today (the WireGuard `Client`, its
 The Crossplane external-name of a UniFi object is the controller's internal `_id`.
 Two ways to get it, in order of reliability:
 
-**A. Query the controller API (reliable, scriptable).** Use the same API key the
-provider uses, against the REST config endpoints. On a UniFi OS console
+**A. Query the controller API (reliable, scriptable).** From the LAN, with an API key
+created on the console itself, against the REST config endpoints. The provider's key
+is a Site Manager (cloud) key, which these local endpoints do not accept (see
+[Runbook B](#runbook-b--service-account--api-key-rotation)). On a UniFi OS console
 (UDM/UDM-Pro/UCG) the Network application is proxied under `/proxy/network`:
 
 ```sh
+# The console's LAN address, and a key created on the console itself. Keep this key
+# under its own name so it is never mixed up with the provider's Site Manager key.
+export UNIFI_API="https://<console address>"
+export UNIFI_LOCAL_API_KEY="…"
+
 # Networks/VPN clients (the VPN client is a network): id is "_id", name is "name"
-curl -sk -H "X-API-KEY: $UNIFI_API_KEY" \
+curl -sk -H "X-API-KEY: $UNIFI_LOCAL_API_KEY" \
   "$UNIFI_API/proxy/network/api/s/default/rest/networkconf" | jq '.data[] | {name, _id}'
 
 # DNS records
-curl -sk -H "X-API-KEY: $UNIFI_API_KEY" \
+curl -sk -H "X-API-KEY: $UNIFI_LOCAL_API_KEY" \
   "$UNIFI_API/proxy/network/api/s/default/rest/dnsrecord" | jq '.data[] | {key, _id}'
 ```
 
@@ -131,26 +138,26 @@ commit, and open a PR; the reconciler then manages the object without recreating
 
 ## Runbook B — service account & API-key rotation
 
-The provider authenticates to the controller with an **API key** (UniFi Controller
-**≥ 9.0.108**). Use a dedicated service account, never a personal admin login.
+The provider runs in **Cloud Connector** mode: it authenticates with a **UniFi Site
+Manager (cloud) API key** and sends every request through `https://api.ui.com`,
+which proxies it to the console. The cluster never reaches the controller directly,
+so there is no controller URL, TLS setting or tunnel to configure. A local
+controller key (a Limited-Admin, Local-Access-Only account's key) does **not** work
+here.
 
-### Create the service account + key
+### Create the key
 
-1. In the controller UI, open **Settings → Admins & Users** (older UniFi OS:
-   **Control Plane → Admins**) and **add a new admin** for automation, e.g.
-   `unifi-crossplane`.
-2. Give it the **Limited Admin** role with **Local Access Only** — it needs only
-   network-configuration rights on this site, not full-console or remote/SSO access.
-3. As that account, **create an API key** (UniFi OS ≥ 9: the admin's profile →
-   **Create API Key**). Copy the key once — it is shown only at creation.
-4. Sanity-check it read-only before wiring it in:
+1. Sign in to [unifi.ui.com](https://unifi.ui.com) with the UniFi account that owns
+   the console, open **API**, and **create an API key** with **write** scope (Site
+   and Application). Copy the key once — it is shown only at creation.
+2. Sanity-check it read-only before wiring it in; the console the provider will
+   manage must be listed:
 
    ```sh
-   export UNIFI_API="https://unifi.example.com"   # base URL, NO /api suffix
    export UNIFI_API_KEY="…"
-   curl -sk -H "X-API-KEY: $UNIFI_API_KEY" \
-     "$UNIFI_API/proxy/network/api/s/default/rest/networkconf" | jq '.meta'
-   # -> { "rc": "ok" }
+   curl -sS -H "X-API-KEY: $UNIFI_API_KEY" -H 'Accept: application/json' \
+     "https://api.ui.com/v1/hosts" | jq '.httpStatusCode, (.data | length)'
+   # -> 200, then at least 1
    ```
 
 ### Where the credentials live (the secret flow)
@@ -161,56 +168,56 @@ into the cluster by an ExternalSecret that renders Crossplane's `ProviderConfig`
 credentials Secret:
 
 ```text
-controller (mint key)
+unifi.ui.com (mint key)
    │  write the real value IN PLACE (OpenBao UI/CLI)
    ▼
-OpenBao  secret/infrastructure/unifi/controller  { api_url, api_key }
+OpenBao  secret/infrastructure/unifi/controller  { api_key, api_url (unused placeholder) }
    │  platform `vault-config` Job seeds PLACEHOLDERS here on first run (only if absent)
    │  ExternalSecret in the `unifi` namespace renders the credentials JSON (refresh 1h)
    ▼
 Secret (unifi-controller-credentials)  ◄── ProviderConfig.spec.credentials.secretRef
    │
    ▼
-provider-upjet-unifi  ──►  controller API
+provider-upjet-unifi  ──►  https://api.ui.com  ──►  console
 ```
 
 The platform `vault-config` Job seeds **placeholder** values at
 `secret/infrastructure/unifi/controller`, but only when that path is absent — so a
 re-run never clobbers a real value (the same pattern as the GitHub App creds).
 Onboarding the key is therefore an **OpenBao** change — *not* a repo change:
-overwrite the placeholders in place via the OpenBao UI or CLI, e.g.
+overwrite the placeholder in place via the OpenBao UI or CLI, e.g.
 
 ```sh
-bao kv put -mount=secret infrastructure/unifi/controller \
-  api_url="https://unifi.example.com" \
-  api_key="…"   # base URL has NO /api suffix; Limited-Admin, Local-Access-Only key
+bao kv patch -mount=secret infrastructure/unifi/controller \
+  api_key="…"   # Site Manager key with write scope, not a local controller key
 ```
 
 The ExternalSecret refreshes within the hour (or force a sync) and renders the
 credentials Secret as the JSON blob the provider forwards to the underlying SDK:
-`{"api_url": "...", "api_key": "...", "site": "default", "allow_insecure":
-"false"}`. The WireGuard `Client` additionally reads a `cluster-wireguard` Secret in
-the `unifi` namespace — the gateway's `private-key` (sensitive) and the Talos
-server's `peer-public-key` — also seeded from OpenBao. So onboarding credentials is a
-**platform-side** change (the `ProviderConfig`, the External Secrets, and the OpenBao
-seed live in the platform's `apps/unifi/`), not a change here. This repo only
-references them by name and **must never** contain a value.
+`{"api_key": "...", "cloud_connector": "true", "site": "default"}`. Every value is a
+string, `cloud_connector` included. No `hardware_id` is set, so the provider manages
+the first console the account owns. The WireGuard `Client` additionally reads a
+`cluster-wireguard` Secret in the `unifi` namespace — the gateway's `private-key`
+(sensitive) and the Talos server's `peer-public-key` — also seeded from OpenBao. So
+onboarding credentials is a **platform-side** change (the `ProviderConfig`, the
+External Secrets, and the OpenBao seed live in the platform's `apps/unifi/`), not a
+change here. This repo only references them by name and **must never** contain a
+value.
 
 ### Rotate the key
 
-1. On the controller, **create a new API key** on the `unifi-crossplane` account
-   (don't delete the old one yet).
+1. On [unifi.ui.com](https://unifi.ui.com), **create a new API key** with the same
+   scope (don't delete the old one yet).
 2. Overwrite the `api_key` at `secret/infrastructure/unifi/controller` in OpenBao
    (UI/CLI, in place); the ExternalSecret refreshes the in-cluster credentials
    Secret within the hour.
 3. Confirm the Managed Resources still reconcile clean (`Synced=True` / `Ready=True`,
    no spurious diff).
-4. **Revoke the old key** on the controller.
+4. **Revoke the old key** on unifi.ui.com.
 
-Rotate on a schedule and immediately if a key is ever exposed. Because the key
-lives only in OpenBao (encrypted at rest, backed up via Raft snapshots) and is
-Local-Access-Only/Limited-Admin, blast radius is bounded to this site's network
-config.
+Rotate on a schedule and immediately if a key is ever exposed. The key lives only in
+OpenBao (encrypted at rest, backed up via Raft snapshots), but it acts for the whole
+UniFi account behind it, so treat an exposure as urgent.
 
 ---
 
@@ -224,17 +231,12 @@ kubectl get -n unifi managed                       # all UniFi MRs + SYNCED/READ
 kubectl describe -n unifi client.vpn.unifi.m.crossplane.io cluster-wireguard
 ```
 
-### Auth fails (401 / "invalid API key") or a TLS handshake error
-The `api_key` in the credentials Secret is wrong, expired/revoked, or the account
-lacks rights — or the controller serves a **self-signed certificate**. Verify the key
-with the read-only `curl` above. For a self-signed cert (only then), set
-`allow_insecure: "true"` in the platform's credentials JSON and justify it; prefer a
-valid TLS certificate.
-
-### `api_url` contains `/api`
-The provider/SDK **discovers** the API paths from the base URL, so a trailing `/api`
-double-paths into 404s. The credentials `api_url` must be the bare base URL (e.g.
-`https://unifi.example.com`), never `…/api`.
+### Auth fails (401 / "invalid API key")
+The `api_key` in the credentials Secret is wrong, expired or revoked, lacks write
+scope, or is a local controller key instead of a Site Manager key. Verify it with the
+read-only `curl` above, and check that the console is listed there and online: every
+request goes through `api.ui.com`, so a console that is offline to the UniFi cloud
+cannot be managed either.
 
 ### A `Client` is stuck without a handshake / the routes don't apply
 The `TrafficRoute.spec.forProvider.networkId` must be the VPN client's UniFi network
