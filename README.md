@@ -71,7 +71,7 @@ this repo: deploy/ (Crossplane MRs)
    │ release v1.2.3 → signed artifact oci://ghcr.io/devantler-tech/unifi/manifests
    │ Flux OCIRepository (newest stable release) + Kustomization  →  namespace: unifi
    ▼
-provider-upjet-unifi (Crossplane, crossplane-system)  ──►  UniFi Controller API
+provider-upjet-unifi (Crossplane, crossplane-system)  ──►  api.ui.com (Cloud Connector)  ──►  UniFi console
 ```
 
 Every merge to `main` with a `feat` or `fix` commit cuts a release
@@ -80,9 +80,9 @@ keylessly signed by this repository's own [`cd.yaml`](.github/workflows/cd.yaml)
 The [platform](https://github.com/devantler-tech/platform) accepts only that signature,
 follows the newest stable release and applies it into the `unifi` namespace within minutes,
 with no platform change. There `provider-upjet-unifi` reconciles each resource that is not
-paused against the UniFi controller API. A released change to `deploy/` is therefore a change
-to the live network. Until the platform switches its source to the artifact, it still reads
-this repository at one commit it pins and verifies.
+paused against the UniFi console, through the Site Manager API (Cloud Connector). A released
+change to `deploy/` is therefore a change to the live network. Until the platform switches its
+source to the artifact, it still reads this repository at one commit it pins and verifies.
 
 ## Golden rule: adopt-first
 

@@ -74,12 +74,17 @@ is a Site Manager (cloud) key, which these local endpoints do not accept (see
 (UDM/UDM-Pro/UCG) the Network application is proxied under `/proxy/network`:
 
 ```sh
+# The console's LAN address, and a key created on the console itself. Keep this key
+# under its own name so it is never mixed up with the provider's Site Manager key.
+export UNIFI_API="https://<console address>"
+export UNIFI_LOCAL_API_KEY="…"
+
 # Networks/VPN clients (the VPN client is a network): id is "_id", name is "name"
-curl -sk -H "X-API-KEY: $UNIFI_API_KEY" \
+curl -sk -H "X-API-KEY: $UNIFI_LOCAL_API_KEY" \
   "$UNIFI_API/proxy/network/api/s/default/rest/networkconf" | jq '.data[] | {name, _id}'
 
 # DNS records
-curl -sk -H "X-API-KEY: $UNIFI_API_KEY" \
+curl -sk -H "X-API-KEY: $UNIFI_LOCAL_API_KEY" \
   "$UNIFI_API/proxy/network/api/s/default/rest/dnsrecord" | jq '.data[] | {key, _id}'
 ```
 
