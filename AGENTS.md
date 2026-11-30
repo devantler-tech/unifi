@@ -81,9 +81,9 @@ belongs in it.
   arrive as Kubernetes Secrets produced by the platform's External Secrets and are
   referenced by name (`secretRef` / `*SecretRef` / `crossplane.io/external-name`);
   never hard-code or commit them.
-- **TLS.** `allow_insecure: "true"` (on the platform's `ProviderConfig` credentials)
-  only for a self-signed controller cert, and justify it.
-- **`api_url` omits `/api`** (the provider/SDK discovers paths).
+- **Cloud Connector.** The provider reaches the console through `api.ui.com` with a
+  Site Manager API key (on the platform's `ProviderConfig` credentials), so there is
+  no `api_url` or `allow_insecure` to set; a local controller key does not work.
 - **Never hand-edit generated provider CRDs** — they live in `provider-upjet-unifi`
   and are regenerated with Upjet there, not here.
 

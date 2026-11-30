@@ -107,18 +107,19 @@ object's id.
 
 ## Authentication
 
-API-key auth (UniFi Controller ≥ 9.0.108). Use a dedicated service account with a
-**Limited Admin, Local Access Only** role. This repo is **public and holds no
-secrets**: the controller credentials live in the platform's secret store
-(OpenBao) and are surfaced to Crossplane as a `ProviderConfig` whose `secretRef`
-points at a Secret produced by an External Secret — **never commit them here**.
+The provider runs in **Cloud Connector** mode: it authenticates with a **UniFi Site
+Manager (cloud) API key** with write scope, created on unifi.ui.com, and reaches the
+console through `https://api.ui.com`, so the cluster needs no route to the
+controller. A local controller key does not work. This repo is **public and holds no
+secrets**: the key lives in the platform's secret store (OpenBao) and is surfaced
+to Crossplane as a `ProviderConfig` whose `secretRef` points at a Secret produced by
+an External Secret — **never commit it here**.
 
 | Credential | Meaning |
 | --- | --- |
-| `api_url` | Controller base URL, **without** the `/api` path |
-| `api_key` | API key (sensitive) |
+| `api_key` | Site Manager API key with write scope (sensitive) |
+| `cloud_connector` | `"true"`: route every request through `api.ui.com` |
 | `site` | Site to manage (default `default`) |
-| `allow_insecure` | Skip TLS verify — only for a self-signed cert |
 
 The WireGuard VPN client additionally references two keys from a Secret in the
 `unifi` namespace (`cluster-wireguard`): the gateway's own **private key**
