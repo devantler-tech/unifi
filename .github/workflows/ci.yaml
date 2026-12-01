@@ -33,7 +33,7 @@ jobs:
 
       - name: Check documentation links
         id: links
-        uses: devantler-tech/.github/actions/validate-retired-repo-links@05335f633ac3976f0be6dbb0378aa075c4ffea6f  # v23.13.0
+        uses: devantler-tech/.github/actions/validate-retired-repo-links@b01041dc9edca64991d6604e39f563e7a53c27c5  # v23.14.0
         with:
           enabled: "true"
 
@@ -52,7 +52,7 @@ jobs:
       - name: Reject the retired README link
         id: retired
         continue-on-error: true
-        uses: devantler-tech/.github/actions/validate-retired-repo-links@05335f633ac3976f0be6dbb0378aa075c4ffea6f  # v23.13.0
+        uses: devantler-tech/.github/actions/validate-retired-repo-links@b01041dc9edca64991d6604e39f563e7a53c27c5  # v23.14.0
         with:
           enabled: "true"
           working-directory: ${{ runner.temp }}/retired-links-fixture
@@ -60,7 +60,7 @@ jobs:
       - name: Reject missing configuration
         id: missing
         continue-on-error: true
-        uses: devantler-tech/.github/actions/validate-retired-repo-links@05335f633ac3976f0be6dbb0378aa075c4ffea6f  # v23.13.0
+        uses: devantler-tech/.github/actions/validate-retired-repo-links@b01041dc9edca64991d6604e39f563e7a53c27c5  # v23.14.0
         with:
           enabled: "true"
           config-file: .github/missing-retired-repo-links.json
