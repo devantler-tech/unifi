@@ -146,7 +146,7 @@ jobs:
     if: ${{ always() }}
     steps:
       - name: 📊 Require all CI checks to pass
-        uses: devantler-tech/.github/actions/aggregate-job-checks@b4ff29fda61d656696313cbd5d4c1cda7af0864d # v23.14.1
+        uses: devantler-tech/.github/actions/aggregate-job-checks@ea399e787e257e098f0bdd195baea3a15b940285 # v23.15.2
         with:
           job-results: >-
             ${{ needs.validate.result }}
