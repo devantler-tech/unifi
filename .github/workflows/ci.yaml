@@ -22,7 +22,7 @@ jobs:
   retired-repo-links:
     permissions:
       contents: read
-    uses: devantler-tech/.github/.github/workflows/validate-retired-repo-links.yaml@b243f5905a88d0ba9abb5f0c37ee3d880926f6aa # v23.16.0
+    uses: devantler-tech/.github/.github/workflows/validate-retired-repo-links.yaml@b6b39d14ce467b7a7e058328eaa4ad1727df49a6 # v24.0.0
 
   validate:
     name: Validate (Crossplane manifests)
@@ -73,7 +73,7 @@ jobs:
     if: ${{ always() }}
     steps:
       - name: 📊 Require all CI checks to pass
-        uses: devantler-tech/.github/actions/aggregate-job-checks@ea399e787e257e098f0bdd195baea3a15b940285 # v23.15.2
+        uses: devantler-tech/.github/actions/aggregate-job-checks@b6b39d14ce467b7a7e058328eaa4ad1727df49a6 # v24.0.0
         with:
           job-results: >-
             ${{ needs.validate.result }}
