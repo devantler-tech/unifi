@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false # required: publish-app refuses a persisted credential
 
       - name: 📦 Publish the signed manifests
-        uses: devantler-tech/.github/actions/publish-app@c397bbc3bee9ec3fc5c87570ec957664f2a39df9 # v26.10.3
+        uses: devantler-tech/.github/actions/publish-app@59759c12cf41a2f7ffdfb8bbb96a1e9c2644136f # v26.10.4
         with:
           mode: manifests
           # The platform's Flux Kustomization reconciles the artifact root (path ./), which is
