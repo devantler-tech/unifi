@@ -66,7 +66,7 @@ traffic routes, local DNS records, …), expressed as Crossplane **Managed Resou
 store: the Managed Resource *is* the state, with its observed status in
 `.status.atProvider`.
 
-```
+```text
 this repo: deploy/ (Crossplane MRs)
    │ release v1.2.3 → signed artifact oci://ghcr.io/devantler-tech/unifi/manifests
    │ Flux OCIRepository (newest stable release) + Kustomization  →  namespace: unifi
@@ -115,11 +115,11 @@ secrets**: the key lives in the platform's secret store (OpenBao) and is surface
 to Crossplane as a `ProviderConfig` whose `secretRef` points at a Secret produced by
 an External Secret — **never commit it here**.
 
-| Credential | Meaning |
-| --- | --- |
-| `api_key` | Site Manager API key with write scope (sensitive) |
+| Credential        | Meaning                                            |
+|-------------------|----------------------------------------------------|
+| `api_key`         | Site Manager API key with write scope (sensitive)  |
 | `cloud_connector` | `"true"`: route every request through `api.ui.com` |
-| `site` | Site to manage (default `default`) |
+| `site`            | Site to manage (default `default`)                 |
 
 The WireGuard VPN client additionally references two keys from a Secret in the
 `unifi` namespace (`cluster-wireguard`): the gateway's own **private key**

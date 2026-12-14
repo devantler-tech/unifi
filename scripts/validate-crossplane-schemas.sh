@@ -32,10 +32,16 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-curl -fsSL "${PLATFORM_PROVIDER_MANIFEST}" -o "${work}/platform.yaml" \
-  || { echo "validate-crossplane-schemas: could not read the Platform's Provider manifest at ${PLATFORM_PROVIDER_MANIFEST}" >&2; exit 2; }
-yq e 'select(.kind == "Provider" and .metadata.name == "provider-upjet-unifi")' "${work}/platform.yaml" > "${work}/provider.yaml" \
-  || { echo "validate-crossplane-schemas: the Platform's Provider manifest does not parse" >&2; exit 2; }
+curl -fsSL "${PLATFORM_PROVIDER_MANIFEST}" -o "${work}/platform.yaml" ||
+  {
+    echo "validate-crossplane-schemas: could not read the Platform's Provider manifest at ${PLATFORM_PROVIDER_MANIFEST}" >&2
+    exit 2
+  }
+yq e 'select(.kind == "Provider" and .metadata.name == "provider-upjet-unifi")' "${work}/platform.yaml" >"${work}/provider.yaml" ||
+  {
+    echo "validate-crossplane-schemas: the Platform's Provider manifest does not parse" >&2
+    exit 2
+  }
 package="$(yq e '.spec.package' "${work}/provider.yaml")"
 # Only one Provider document naming one release tag, with at most one lowercase sha256 digest, is
 # accepted. Anything else (no package, another package or tag, two documents) is unknown, never a
