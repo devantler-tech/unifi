@@ -22,9 +22,9 @@ failures=0
 run() {
   local status=0
   if [ -n "$1" ]; then
-    PLATFORM_PROVIDER_MANIFEST="$1" bash "${validate}" "${crossplane}" "$2" > "${work}/last.log" 2>&1 || status=$?
+    PLATFORM_PROVIDER_MANIFEST="$1" bash "${validate}" "${crossplane}" "$2" >"${work}/last.log" 2>&1 || status=$?
   else
-    bash "${validate}" "${crossplane}" "$2" > "${work}/last.log" 2>&1 || status=$?
+    bash "${validate}" "${crossplane}" "$2" >"${work}/last.log" 2>&1 || status=$?
   fi
   echo "${status}"
 }
@@ -46,21 +46,24 @@ expect() {
 # 1. The rendered manifests are valid, against the release the Platform runs.
 expect "current manifests pass" 0 "0 failure cases" "" "${manifests}"
 release="$(sed -n 's/^validate-crossplane-schemas: validating against ghcr.io\/devantler-tech\/provider-upjet-unifi \(v[0-9][0-9.]*\), the release the Platform runs$/\1/p' "${work}/last.log")"
-[[ "${release}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
-  || { echo "test-validate-crossplane-schemas: scenario 1 did not report the Platform's provider release (got '${release}')" >&2; exit 2; }
+[[ "${release}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+  {
+    echo "test-validate-crossplane-schemas: scenario 1 did not report the Platform's provider release (got '${release}')" >&2
+    exit 2
+  }
 
 # 2–4. A misspelled field, a wrong value type and a missing required field fail.
-yq e '(select(.kind == "Client") | .spec.forProvider.subnetx) = "10.0.0.1/32"' "${manifests}" > "${work}/typo.yaml"
+yq e '(select(.kind == "Client") | .spec.forProvider.subnetx) = "10.0.0.1/32"' "${manifests}" >"${work}/typo.yaml"
 expect "misspelled field fails" 1 'unknown field: "subnetx"' "" "${work}/typo.yaml"
-yq e '(select(.kind == "Client") | .spec.forProvider.defaultRoute) = "false"' "${manifests}" > "${work}/type.yaml"
+yq e '(select(.kind == "Client") | .spec.forProvider.defaultRoute) = "false"' "${manifests}" >"${work}/type.yaml"
 expect "wrong value type fails" 1 "spec.forProvider.defaultRoute in body must be of type boolean" "" "${work}/type.yaml"
-yq e 'del(select(.metadata.name == "admin-hubble") | .spec.forProvider)' "${manifests}" > "${work}/required.yaml"
+yq e 'del(select(.metadata.name == "admin-hubble") | .spec.forProvider)' "${manifests}" >"${work}/required.yaml"
 expect "missing required field fails" 1 "admin-hubble : spec.forProvider: Required value" "" "${work}/required.yaml"
 
 # 5. A kind no schema covers fails, rather than being skipped.
-cp "${manifests}" "${work}/unschemed.yaml"
-printf -- '---\napiVersion: example.com/v1\nkind: Seeded\nmetadata:\n  name: seeded\n' >> "${work}/unschemed.yaml"
-expect "kind without a schema fails" 1 "could not find CRD/XRD for: example.com/v1, Kind=Seeded" "" "${work}/unschemed.yaml"
+cp "${manifests}" "${work}/missing-schema.yaml"
+printf -- '---\napiVersion: example.com/v1\nkind: Seeded\nmetadata:\n  name: seeded\n' >>"${work}/missing-schema.yaml"
+expect "kind without a schema fails" 1 "could not find CRD/XRD for: example.com/v1, Kind=Seeded" "" "${work}/missing-schema.yaml"
 
 # 6. A missing manifests file is a usage error.
 expect "missing manifests file is a usage error" 2 "usage:" "" "${work}/does-not-exist.yaml"
@@ -70,7 +73,7 @@ expect "missing manifests file is a usage error" 2 "usage:" "" "${work}/does-not
 package="ghcr.io/devantler-tech/provider-upjet-unifi:${release}"
 zero_digest="sha256:0000000000000000000000000000000000000000000000000000000000000000"
 provider() { # <file> <package>
-  printf 'apiVersion: pkg.crossplane.io/v1\nkind: Provider\nmetadata:\n  name: provider-upjet-unifi\nspec:\n  package: "%s"\n' "$2" > "$1"
+  printf 'apiVersion: pkg.crossplane.io/v1\nkind: Provider\nmetadata:\n  name: provider-upjet-unifi\nspec:\n  package: "%s"\n' "$2" >"$1"
 }
 
 # 7. A digest the tag does not resolve to fails: Crossplane pulls the digest, not the tag.
@@ -79,7 +82,7 @@ expect "a digest that is not the release's fails" 1 "${zero_digest}: MANIFEST_UN
 
 expect "unreadable Platform manifest is unknown" 2 "could not read the Platform's Provider manifest" "file://${work}/provider-missing.yaml" "${manifests}"
 
-printf 'apiVersion: pkg.crossplane.io/v1\nkind: Provider\nmetadata:\n  name: provider-upjet-unifi\nspec: {}\n' > "${work}/provider-no-package.yaml"
+printf 'apiVersion: pkg.crossplane.io/v1\nkind: Provider\nmetadata:\n  name: provider-upjet-unifi\nspec: {}\n' >"${work}/provider-no-package.yaml"
 expect "a Provider without a package is unknown" 2 "got 'null'" "file://${work}/provider-no-package.yaml" "${manifests}"
 
 provider "${work}/provider-latest.yaml" "ghcr.io/devantler-tech/provider-upjet-unifi:latest"
@@ -92,7 +95,11 @@ provider "${work}/provider-bad-digest.yaml" "${package}@sha256:not-a-digest"
 expect "a malformed digest is unknown" 2 "got '${package}@sha256:not-a-digest'" "file://${work}/provider-bad-digest.yaml" "${manifests}"
 
 provider "${work}/provider-once.yaml" "${package}"
-{ cat "${work}/provider-once.yaml"; printf -- '---\n'; cat "${work}/provider-once.yaml"; } > "${work}/provider-twice.yaml"
+{
+  cat "${work}/provider-once.yaml"
+  printf -- '---\n'
+  cat "${work}/provider-once.yaml"
+} >"${work}/provider-twice.yaml"
 expect "two Provider documents are unknown" 2 "is not ghcr.io/devantler-tech/provider-upjet-unifi" "file://${work}/provider-twice.yaml" "${manifests}"
 
 # 14. The validator uses the release the Provider manifest names, checked against a version this
@@ -100,7 +107,7 @@ expect "two Provider documents are unknown" 2 "is not ghcr.io/devantler-tech/pro
 # own they would still pass if the validator picked the wrong release. v1.0.5 is a published,
 # immutable tag. The manifests are empty, so the scenario never depends on today's fields.
 provider "${work}/provider-known.yaml" "ghcr.io/devantler-tech/provider-upjet-unifi:v1.0.5"
-: > "${work}/empty.yaml"
+: >"${work}/empty.yaml"
 expect "the release the Provider manifest names is used" 0 \
   "validating against ghcr.io/devantler-tech/provider-upjet-unifi v1.0.5, the release the Platform runs" \
   "file://${work}/provider-known.yaml" "${work}/empty.yaml"
