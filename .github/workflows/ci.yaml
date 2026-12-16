@@ -23,12 +23,12 @@ jobs:
     name: MegaLinter
     permissions:
       contents: read
-    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@9b454cb6dd99a10961652a09a0bc7223e4b8c0b1 # v26.12.19
+    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@b155208c9ede77fc0da9d390c30cdf8a18c9f5f6 # v26.12.20
 
   retired-repo-links:
     permissions:
       contents: read
-    uses: devantler-tech/.github/.github/workflows/validate-retired-repo-links.yaml@9b454cb6dd99a10961652a09a0bc7223e4b8c0b1 # v26.12.19
+    uses: devantler-tech/.github/.github/workflows/validate-retired-repo-links.yaml@b155208c9ede77fc0da9d390c30cdf8a18c9f5f6 # v26.12.20
 
   validate:
     name: Validate (Crossplane manifests)
@@ -89,7 +89,7 @@ jobs:
     if: ${{ always() }}
     steps:
       - name: 📊 Require all CI checks to pass
-        uses: devantler-tech/.github/actions/aggregate-job-checks@9b454cb6dd99a10961652a09a0bc7223e4b8c0b1 # v26.12.19
+        uses: devantler-tech/.github/actions/aggregate-job-checks@b155208c9ede77fc0da9d390c30cdf8a18c9f5f6 # v26.12.20
         with:
           job-results: >-
             ${{ needs.validate.result }}
