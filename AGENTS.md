@@ -90,21 +90,18 @@ belongs in it.
 ## Validate before any PR (locally)
 
 ```sh
-kubectl kustomize deploy > "${TMPDIR:-/tmp}/unifi-manifests.yaml"     # render the MRs
-CROSSPLANE_IMAGE=xpkg.crossplane.io/crossplane/crossplane:v2.4.3 \
-  bash scripts/validate-crossplane-schemas.sh "$(command -v crossplane)" "${TMPDIR:-/tmp}/unifi-manifests.yaml"
+kubectl kustomize deploy     # render the MRs
 ```
 
-Validation is `crossplane resource validate`, wrapped by
-`scripts/validate-crossplane-schemas.sh <crossplane-binary> <rendered-manifests.yaml>`. It
-passes the Platform's `Provider` manifest to Crossplane as the package to validate against, so
-every field is checked against the provider's own schema, an unknown field is an error, and a kind
-no schema covers fails (`--error-on-missing-schemas`). It needs network access, plus the
-[Crossplane CLI](https://docs.crossplane.io/latest/cli/), `curl` and `yq` (v4).
-`scripts/test-validate-crossplane-schemas.sh` seeds the defects the check must catch. CI re-runs
-all of it on every PR and aggregates the results into the single required `CI - Required Checks`
-status. `CROSSPLANE_IMAGE` supplies Crossplane's built-in schemas; keep it at the version the
-Platform's crossplane HelmRelease runs.
+Validation is `crossplane resource validate`, run by the shared
+`devantler-tech/.github/actions/validate-crossplane-manifests` action (README.md has the local
+command). It passes the Platform's `Provider` manifest to Crossplane as the package to validate
+against, so every field is checked against the provider's own schema, an unknown field is an error,
+and a kind no schema covers fails (`--error-on-missing-schemas`). It needs network access and the
+[Crossplane CLI](https://docs.crossplane.io/latest/cli/). CI runs it on every PR and aggregates the
+results into the single required `CI - Required Checks` status. The `crossplane-image` input
+supplies Crossplane's built-in schemas; keep it at the version the Platform's crossplane HelmRelease
+runs.
 
 **Provider version.** The check reads the release from the Platform's `Provider` package
 manifest on the Platform's `main` branch, so there is no second version to keep in step here:
