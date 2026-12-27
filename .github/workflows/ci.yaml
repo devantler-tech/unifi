@@ -23,7 +23,9 @@ jobs:
     name: MegaLinter
     permissions:
       contents: read
-    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@1ed74fe5548adef4e5885bea0a19fbac83d89453 # Protected zero-duplication gate
+    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@2b9c0ed7b7cf71bed1090b3902d317caed8524c0 # v28.3.2
+    with:
+      download-in-parallel: true # grype is the slowest check here, so the scan ends sooner
 
   retired-repo-links:
     permissions:
