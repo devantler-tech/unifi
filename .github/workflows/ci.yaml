@@ -23,14 +23,14 @@ jobs:
     name: MegaLinter
     permissions:
       contents: read
-    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@f737626c3e68216c0e821764177c77893d263329 # v28.22.1
+    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@80621c39a589072599a43d4813b5174a262a1e44 # v28.22.10
     with:
       download-in-parallel: true # grype is the slowest check here, so the scan ends sooner
 
   retired-repo-links:
     permissions:
       contents: read
-    uses: devantler-tech/.github/.github/workflows/validate-retired-repo-links.yaml@f737626c3e68216c0e821764177c77893d263329 # v28.22.1
+    uses: devantler-tech/.github/.github/workflows/validate-retired-repo-links.yaml@80621c39a589072599a43d4813b5174a262a1e44 # v28.22.10
 
   validate:
     name: Validate (Crossplane manifests)
@@ -51,7 +51,7 @@ jobs:
       - name: Validate manifests against the provider the Platform runs
         # Checks every field against the provider package the Platform pins, and fails on a
         # kind no schema covers (see AGENTS.md).
-        uses: devantler-tech/.github/actions/validate-crossplane-manifests@f737626c3e68216c0e821764177c77893d263329 # v28.22.1
+        uses: devantler-tech/.github/actions/validate-crossplane-manifests@80621c39a589072599a43d4813b5174a262a1e44 # v28.22.10
         with:
           manifests: ${{ runner.temp }}/manifests.yaml
           schemas: https://raw.githubusercontent.com/devantler-tech/platform/main/k8s/bases/infrastructure/crossplane/provider-upjet-unifi.yaml
@@ -78,7 +78,7 @@ jobs:
     if: ${{ always() }}
     steps:
       - name: 📊 Require all CI checks to pass
-        uses: devantler-tech/.github/actions/aggregate-job-checks@f737626c3e68216c0e821764177c77893d263329 # v28.22.1
+        uses: devantler-tech/.github/actions/aggregate-job-checks@80621c39a589072599a43d4813b5174a262a1e44 # v28.22.10
         with:
           job-results: >-
             ${{ needs.validate.result }}
